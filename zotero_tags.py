@@ -36,6 +36,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import unicodedata
 from datetime import datetime, timezone
 
@@ -63,6 +64,30 @@ rel = carregar_relevancia()
 # --------------------------------------------------------------------------
 # Guardas e infraestrutura
 # --------------------------------------------------------------------------
+
+def abrir_leitura(banco):
+    """Abre o banco do Zotero so para ler, com ele aberto ou fechado.
+
+    O Zotero 7 grava em WAL: o que ele salvou desde o ultimo checkpoint mora em
+    banco-wal, nao no banco. `immutable=1` passava pelo lock, mas ignorava o WAL
+    e lia um retrato de dias atras. Aqui banco + wal sao copiados para uma pasta
+    temporaria e a copia vai inteira para a memoria: ve tudo o que o Zotero ja
+    commitou, sem tocar no lock dele. Se ele fizer checkpoint entre as duas
+    copias a leitura sai um pouco velha, nunca corrompida."""
+    tmp = tempfile.mkdtemp(prefix="zotero-leitura-")
+    try:
+        copia = os.path.join(tmp, "zotero.sqlite")
+        shutil.copy2(banco, copia)
+        if os.path.exists(banco + "-wal"):
+            shutil.copy2(banco + "-wal", copia + "-wal")
+        origem = sqlite3.connect(copia)
+        memoria = sqlite3.connect(":memory:")
+        origem.backup(memoria)
+        origem.close()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return memoria
+
 
 def zotero_rodando(banco):
     """Guarda compartilhada com o zotero_corrigir_chaves.py: o processo chama-se zotero-bin,
@@ -519,9 +544,8 @@ def main():
         con = sqlite3.connect(banco)
     else:
         # Dry-run tem que rodar com o Zotero aberto — so o --aplicar exige ele
-        # fechado. Conexao normal daria "database is locked"; immutable ignora o
-        # lock e o journal, ao custo de nao ver escrita ainda nao commitada.
-        con = sqlite3.connect("file:%s?immutable=1" % banco, uri=True)
+        # fechado. Conexao normal daria "database is locked".
+        con = abrir_leitura(banco)
     try:
         if args.exportar_manuais:
             for caminho, quantos in exportar_manuais(con, cfg):
