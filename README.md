@@ -1,6 +1,6 @@
 # zotero-tags
 
-Aplica no `~/Zotero/zotero.sqlite` as tags derivadas da biblioteca, e reporta o
+Aplica no `~/zotero/zotero.sqlite` as tags derivadas da biblioteca, e reporta o
 que está mal catalogado. Stdlib pura, sem dependência.
 
 ```bash

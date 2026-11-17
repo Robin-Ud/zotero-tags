@@ -24,7 +24,7 @@ import sqlite3
 import subprocess
 import sys
 
-BANCO_PADRAO = os.path.expanduser("~/Zotero/zotero.sqlite")
+BANCO_PADRAO = os.path.expanduser("~/zotero/zotero.sqlite")
 
 # Alfabeto aceito pela validação do Zotero (sem 0, 1 e O).
 ALFABETO_VALIDO = "23456789ABCDEFGHIJKLMNPQRSTUVWXYZ"
